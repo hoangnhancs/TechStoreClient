@@ -8,11 +8,12 @@ type Props = {
     maxImages?: number,
     defaultImages?: string[] 
     resetKey?: boolean,
+    accept?: string,
     onChangeResetkey?: (resetKey: boolean) => void
 } & BoxProps
 
 const ImageUpload: React.FC<Props> = React.memo(( props: Props) => {
-  const { onImagesChange, maxImages, defaultImages, onChangeResetkey, ...rest } = props;
+  const { onImagesChange, maxImages, defaultImages, onChangeResetkey, accept, ...rest } = props;
   const inputRef = useRef<HTMLInputElement>(null);
   const [images, setImages] = useState<(string | File)[]>([]);
 
@@ -133,6 +134,7 @@ const ImageUpload: React.FC<Props> = React.memo(( props: Props) => {
           type="file"
           hidden
           multiple
+          accept={accept}
           onChange={handleFileChange}
         />
       </Button>

@@ -14,10 +14,15 @@ type Props = {
     onClose: () => void;
     productName: string;
     productId: string;
-    onSubmit: (productId: string, review: string, rating: number) => void;
+    // trả về true nếu gửi thành công
+    onSubmit: (productId: string, review: string, rating: number, images: File[]) => Promise<boolean>;
+    isSending: boolean;
 }
 
-export default function AddProductReviewPrompt({ open, onClose, productName, productId, onSubmit }: Props) {
+const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+const IMAGE_TYPES = ["image/jpeg", "image/png", "image/webp"];
+
+export default function AddProductReviewPrompt({ open, onClose, productName, productId, onSubmit, isSending }: Props) {
   const [overallRating, setOverallRating] = useState<number | null>(5);
   const [experienceRatings, setExperienceRatings] = useState<ExperienceRatings>({
     battery: 5,
@@ -30,16 +35,14 @@ export default function AddProductReviewPrompt({ open, onClose, productName, pro
 
 
 
-  const handleSubmit = () => {
-    if (content.length < 15) return;
-    onSubmit(productId, content, overallRating || 1);
+  const hasInvalidImage = images.some((image) => !IMAGE_TYPES.includes(image.type) || image.size > MAX_IMAGE_BYTES);
+
+  const handleSubmit = async () => {
+    if (content.length < 15 || hasInvalidImage) return;
+    // gửi lỗi thì giữ nguyên nội dung để người dùng thử lại
+    const sent = await onSubmit(productId, content, overallRating || 1, images);
+    if (!sent) return;
     setResetKey(true)
-    console.log({
-      overallRating,
-      experienceRatings,
-      content,
-      images,
-    });
     setContent('');
     setImages([]);
   };
@@ -57,7 +60,7 @@ export default function AddProductReviewPrompt({ open, onClose, productName, pro
   }
 
   return (
-    <Dialog open={open} onClose={onClose} maxWidth="sm" fullWidth sx={{ borderRadius: 5}}>
+    <Dialog open={open} onClose={handleClose} maxWidth="sm" fullWidth sx={{ borderRadius: 5}}>
       <DialogTitle sx={{backgroundColor: '#f4f6f8'}}>Đánh giá & nhận xét</DialogTitle>
         <DialogContent>
           <Box p={3} maxWidth={500} mx="auto">
@@ -133,8 +136,14 @@ export default function AddProductReviewPrompt({ open, onClose, productName, pro
               }} 
               maxImages={5} 
               onChangeResetkey={setResetKey}
-              resetKey={resetKey} 
+              resetKey={resetKey}
+              accept={IMAGE_TYPES.join(',')}
             />
+            {hasInvalidImage && (
+              <Typography variant="caption" color="error">
+                Chỉ nhận ảnh JPG, PNG, WebP và mỗi ảnh tối đa 5MB.
+              </Typography>
+            )}
         </Box>
         </DialogContent>
         <DialogActions>
@@ -149,10 +158,10 @@ export default function AddProductReviewPrompt({ open, onClose, productName, pro
               variant="contained"
               color="primary"
               sx={{ mt: 2 }}
-              disabled={content.length < 15}
+              disabled={content.length < 15 || hasInvalidImage || isSending}
               onClick={handleSubmit}
           >
-              Gửi đánh giá
+              {isSending ? 'Đang gửi...' : 'Gửi đánh giá'}
           </Button>
         </DialogActions>
     </Dialog>

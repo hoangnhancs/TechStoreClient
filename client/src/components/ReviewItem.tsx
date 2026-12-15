@@ -44,6 +44,21 @@ export default function ReviewItem({ review }: Props) {
                     <Typography variant="body2">
                         {review.content}
                     </Typography>
+                    {!!review.imageUrls?.length && (
+                        <Stack direction={"row"} flexWrap={"wrap"} useFlexGap spacing={1}>
+                            {review.imageUrls.map((url, index) => (
+                                <a key={url} href={url} target="_blank" rel="noreferrer">
+                                    <Box
+                                        component="img"
+                                        src={url}
+                                        alt={`Ảnh đánh giá ${index + 1}`}
+                                        loading="lazy"
+                                        sx={{ width: 80, height: 80, objectFit: 'cover', borderRadius: 1, border: '1px solid #e4e4e7' }}
+                                    />
+                                </a>
+                            ))}
+                        </Stack>
+                    )}
                     <Typography variant="caption" color="text.secondary">
                         {new Date(review.createdAt).toLocaleDateString('vi-VN', {
                             year: 'numeric',

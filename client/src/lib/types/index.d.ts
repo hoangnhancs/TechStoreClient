@@ -293,6 +293,7 @@ export type Review = {
   content: string;
   createdAt: Date;
   updatedAt: Date;
+  imageUrls?: string[];
 };
 
 export type UpsertProductInput = {

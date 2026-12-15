@@ -8,6 +8,7 @@ import StarIcon from '@mui/icons-material/Star';
 import AddProductReviewPrompt from "../../components/AddProductReviewPrompt"
 import LoginPromptDialog from "../../components/LoginPromptDialog"
 import ReviewItem from "../../components/ReviewItem"
+import { useCreateReviewMutation } from "../../app/api/reviewApi"
 
 type Props = {
     productName: string
@@ -24,6 +25,7 @@ export default function ReviewList({ productName, currentUser }: Props) {
     const [displayedReviews, setDisplayedReviews] = useState<Review[]>([])
     const [searchParams] = useSearchParams();
     const reviewId = searchParams.get("reviewId");
+    const [createReview, { isLoading: isSending }] = useCreateReviewMutation()
 
     useEffect(() => {
         // console.log("reviewId:", reviewId);
@@ -119,7 +121,7 @@ export default function ReviewList({ productName, currentUser }: Props) {
         if (selectedFilterTag.value === 'all') {
             setDisplayedReviews(reviews);
         } else if (selectedFilterTag.value === 'images') {
-            setDisplayedReviews(reviews);
+            setDisplayedReviews(reviews.filter(review => review.imageUrls?.length));
         } else {
             const rating = parseInt(selectedFilterTag.value);
             const newDisplayedReviews = reviews.filter(review => review.rating === rating);
@@ -127,12 +129,14 @@ export default function ReviewList({ productName, currentUser }: Props) {
         }
     }, [selectedFilterTag, reviews]);
 
-    const handleAddReview = async (productId: string, review: string, rating: number) => {
-        await ReviewSignalRService.sendReview(productId, review, rating)
+    // Không tự thêm vào danh sách: review mới sẽ về qua "ReceiveReview" của SignalR
+    const handleAddReview = async (productId: string, content: string, rating: number, images: File[]) => {
+        const result = await createReview({ productId, content, rating, images })
+        if (result.error) return false
         setOpenAddReview(false)
 
-        // await NotificationSignalRService.sendNotification("Đánh giá mới", review, location.pathname, undefined, adminGroup?.id, currentUser?.id || "", undefined, reviewId, "Review");
-
+        // await NotificationSignalRService.sendNotification("Đánh giá mới", content, location.pathname, undefined, adminGroup?.id, currentUser?.id || "", undefined, reviewId, "Review");
+        return true
     }
 
     const handleOpenAddNewReviewPrompt = () => {
@@ -175,7 +179,7 @@ export default function ReviewList({ productName, currentUser }: Props) {
                 >
                     Viết đánh giá
                 </Button>
-                <AddProductReviewPrompt onSubmit={handleAddReview} open={openAddReview} onClose={() => setOpenAddReview(false)} productName={productName} productId={id ?? ""} />
+                <AddProductReviewPrompt onSubmit={handleAddReview} isSending={isSending} open={openAddReview} onClose={() => setOpenAddReview(false)} productName={productName} productId={id ?? ""} />
                 <LoginPromptDialog open={openLoginPrompt} onClose={() => setOpenLoginPrompt(false)} />
             </Box>
         )      
@@ -344,7 +348,7 @@ export default function ReviewList({ productName, currentUser }: Props) {
                 </Box>
             </Box>
             
-            <AddProductReviewPrompt onSubmit={handleAddReview} open={openAddReview} onClose={() => setOpenAddReview(false)} productName={productName} productId={id ?? ""} />
+            <AddProductReviewPrompt onSubmit={handleAddReview} isSending={isSending} open={openAddReview} onClose={() => setOpenAddReview(false)} productName={productName} productId={id ?? ""} />
             <LoginPromptDialog open={openLoginPrompt} onClose={() => setOpenLoginPrompt(false)} />
         </Box>
     )
